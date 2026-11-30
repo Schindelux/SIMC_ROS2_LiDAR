@@ -6,7 +6,7 @@ Le projet avance en trois etapes, une par dossier :
 
 ```
 cutebot_teleop  ──►  cutebot_sim  ──►  cutebot_irl
- (clavier)           (Nav2, SLAM)      (vrai robot)
+ (clavier)      (Nav2, SLAM,explore_lite)      (vrai robot)
 ```
 
 ## Les dossiers
