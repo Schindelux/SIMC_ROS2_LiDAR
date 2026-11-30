@@ -27,15 +27,37 @@ HAUTEUR = 11.09
 
 # Chaque mur est un rectangle : (x_min, y_min, x_max, y_max)
 MURS = [
+    # Murs exterieurs
     (0.00, 0.00, 11.09, 0.11),
     (0.00, 10.98, 11.09, 11.09),
     (0.00, 0.00, 0.11, 11.09),
     (10.98, 0.00, 11.09, 11.09),
-    (2.22, 0.00, 2.33, 6.65),
-    (4.44, 2.22, 4.55, 11.09),
-    (6.65, 0.00, 6.76, 4.44),
-    (6.65, 6.65, 8.87, 6.76),
-    (7.21, 8.32, 8.04, 9.15),
+
+    # Cloison gauche (x = 3.6), 2 portes : y 2.6-3.9 et y 7.4-8.7
+    (3.60, 0.11, 3.71, 2.60),
+    (3.60, 3.90, 3.71, 7.40),
+    (3.60, 8.70, 3.71, 10.98),
+    # Cloison droite (x = 7.5), 1 porte : y 4.4-5.7
+    (7.50, 0.11, 7.61, 4.40),
+    (7.50, 5.70, 7.61, 10.98),
+
+    # Colonne de gauche : 2 pieces separees par un mur (porte x 2.2-3.6)
+    (0.11, 5.45, 2.20, 5.56),
+    # Couloir en cul-de-sac en haut a gauche
+    (1.80, 7.00, 1.91, 10.98),
+    # Pilier dans la piece en bas a gauche
+    (1.20, 1.20, 1.80, 1.80),
+
+    # Colonne du milieu (depart du robot en 5.54, 5.54) : piliers et muret
+    (5.00, 2.00, 5.60, 2.60),
+    (4.60, 7.00, 6.40, 7.11),
+    (5.00, 8.60, 6.00, 9.20),
+
+    # Colonne de droite : 3 pieces
+    (8.80, 3.55, 10.98, 3.66),   # porte x 7.6-8.8
+    (7.61, 7.55, 9.60, 7.66),    # porte x 9.6-11
+    (9.00, 9.00, 9.60, 10.20),   # pilier en haut a droite
+    (9.20, 1.40, 10.20, 2.00),   # obstacle en bas a droite
 ]
 
 # Deux reperes :
