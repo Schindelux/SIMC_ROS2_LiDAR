@@ -1,56 +1,30 @@
 # SIMC_ROS2_LiDAR
 
-Exploration autonome d'une piece avec un robot Cutebot et un lidar, sous ROS 2 Humble.
-
-Le projet avance en trois etapes, une par dossier :
+Exploration autonome d'une pièce par un Cutebot Pro équipé d'un lidar, sous ROS 2 Humble.
 
 ```
 cutebot_teleop  ──►  cutebot_sim  ──►  cutebot_irl
- (clavier)      (Nav2, SLAM,explore_lite)      (vrai robot)
+ (clavier)           (simulation        (vrai robot)
+                      autonome)
 ```
 
-## Les dossiers
+| Dossier | Contenu |
+|---|---|
+| `cutebot_teleop` | turtlesim + lidar simulé, pilotage au clavier, nuage de points fait main |
+| `cutebot_sim` | même simulation, exploration autonome : slam_toolbox (carte), Nav2 avec SmacPlanner2D (chemins), explore_lite (choix des objectifs) |
+| `cutebot_irl` | vrai robot, en cours : lidar LD06 → ESP32 → micro:bit → radio → PC |
+| `m-explore-ros2` | explore_lite, absent d'apt pour Humble : copie non modifiée de [robo-friends/m-explore-ros2](https://github.com/robo-friends/m-explore-ros2) (`326cf8a`) |
 
-### `cutebot_teleop` : simulation pilotee au clavier
+## Lancer
 
-Premiere etape, tout fait main, sans SLAM ni Nav2.
-La tortue de turtlesim joue le robot, `lidar_sim` simule le lidar,
-et `nuage` construit un nuage de points a partir des mesures.
-On pilote avec les fleches du clavier.
-
-```
-ros2 launch cutebot_teleop simulation.launch.py
-```
-
-### `cutebot_sim` : simulation avec Nav2
-
-Meme robot et meme lidar simules, mais le robot se deplace tout seul :
-
-- **slam_toolbox** construit la carte a partir du lidar ;
-- **Nav2** calcule un chemin vers un objectif en evitant les murs.
-
+Depuis le workspace (`~/Projet_ROS2`, pas depuis `src/`) :
 
 ```
-ros2 launch cutebot_sim simulation.launch.py
+colcon build
+source install/setup.bash
+ros2 launch cutebot_teleop simulation.launch.py   # ou cutebot_sim
 ```
 
-### `cutebot_irl` : le vrai Cutebot
+## À installer
 
-Code pour le vrai robot (vrai lidar, vrais moteurs).
-Vide pour l'instant : rempli une fois que `cutebot_sim` sera fini et operationnel.
-
-### `m-explore-ros2`
-
-Le paquet **explore_lite** (exploration par frontieres), qui n'existe pas en `apt` pour Humble.
-Copie sans modification de [robo-friends/m-explore-ros2](https://github.com/robo-friends/m-explore-ros2)
-(commit `326cf8a`).
-
-## A installer
-
-- **Ubuntu 22.04** (ou WSL2 sous Windows)
-- **ROS 2 Humble** (version desktop : contient turtlesim et RViz)
-- **colcon** (pour compiler)
-- **slam_toolbox**
-- **Nav2** (navigation2 et nav2_bringup)
-- **xterm** (fenetre de la teleop)
-- **git**
+Ubuntu 22.04 (ou WSL2), ROS 2 Humble desktop, colcon, slam_toolbox, navigation2 et nav2_bringup, xterm, git.
