@@ -29,8 +29,6 @@ Meme robot et meme lidar simules, mais le robot se deplace tout seul :
 - **slam_toolbox** construit la carte a partir du lidar ;
 - **Nav2** calcule un chemin vers un objectif en evitant les murs.
 
-Objectif : ajouter **explore_lite** pour que le robot explore la piece sans aide.
-Pour l'instant, on donne les objectifs a la main avec "2D Goal Pose" dans RViz.
 
 ```
 ros2 launch cutebot_sim simulation.launch.py
