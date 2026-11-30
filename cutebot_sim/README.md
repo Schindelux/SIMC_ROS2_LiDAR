@@ -17,12 +17,10 @@ Le robot doit explorer la piece **tout seul** et en faire la carte, avec :
 
 
 
-## Les deux reperes
+## Reperes
 
-- **`monde`** : les coordonnees turtlesim (0, 0 = coin en bas a gauche de la piece).
-  C'est la "verite" : le lidar simule et la vraie carte l'utilisent.
-- **`odom`** : ce que le robot sait de lui meme. Il commence a (0, 0, 0) la ou le
-  robot demarre, comme un vrai robot qui s'allume.
+`monde` et `odom` : voir [cutebot_teleop](../cutebot_teleop/README.md).
+Fonctionnement de `lidar_sim` : voir [explications_lidar_sim.md](../cutebot_teleop/explications_lidar_sim.md).
 
 Arbre des reperes (TF) :
 
