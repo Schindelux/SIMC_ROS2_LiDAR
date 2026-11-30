@@ -13,7 +13,7 @@ cutebot_teleop  ──►  cutebot_sim  ──►  cutebot_irl
 | `cutebot_teleop` | turtlesim + lidar simulé, pilotage au clavier, nuage de points fait main |
 | `cutebot_sim` | même simulation, exploration autonome : slam_toolbox (carte), Nav2 avec SmacPlanner2D (chemins), explore_lite (choix des objectifs) |
 | `cutebot_irl` | vrai robot, en cours : lidar LD06 → ESP32 → micro:bit → radio → PC |
-| `m-explore-ros2` | explore_lite, absent d'apt pour Humble : copie non modifiée de [robo-friends/m-explore-ros2](https://github.com/robo-friends/m-explore-ros2) (`326cf8a`) |
+| `m-explore-ros2` | explore_lite, absent d'apt pour Humble : copie de [robo-friends/m-explore-ros2](https://github.com/robo-friends/m-explore-ros2) (`326cf8a`), sans modification sauf `map_merge` désactivé (`COLCON_IGNORE`) |
 
 ## Lancer
 
