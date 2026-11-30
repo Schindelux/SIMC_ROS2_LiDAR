@@ -1,6 +1,3 @@
-# Dossier personnel, garde uniquement sur ce PC
-cutebot_explore/
-
 # Caches Python
 __pycache__/
 *.pyc
