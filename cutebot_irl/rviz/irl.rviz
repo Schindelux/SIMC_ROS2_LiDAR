@@ -1,0 +1,78 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grille 10 cm
+      Enabled: true
+      Cell Size: 0.1
+      Plane Cell Count: 40
+      Color: 90; 90; 90
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Marker Scale: 0.3
+      Show Names: true
+    - Class: rviz_default_plugins/Odometry
+      Name: Odometrie
+      Enabled: true
+      Keep: 200
+      Position Tolerance: 0.02
+      Angle Tolerance: 0.1
+      Topic:
+        Value: /odom
+        Depth: 5
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        History Policy: Keep Last
+      Covariance:
+        Value: false
+      Shape:
+        Value: Arrow
+        Color: 255; 25; 0
+        Alpha: 1
+        Shaft Length: 0.08
+        Shaft Radius: 0.008
+        Head Length: 0.04
+        Head Radius: 0.02
+    - Class: rviz_default_plugins/Map
+      Name: Carte
+      Enabled: true
+      Alpha: 0.7
+      Topic:
+        Value: /map
+        Depth: 1
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+    - Class: rviz_default_plugins/LaserScan
+      Name: Lidar
+      Enabled: true
+      Style: Flat Squares
+      Size (m): 0.05
+      Color Transformer: FlatColor
+      Color: 0; 255; 0
+      Topic:
+        Value: /scan
+        Depth: 5
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+  Global Options:
+    Fixed Frame: odom
+    Background Color: 48; 48; 48
+    Frame Rate: 15
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Current View
+      Scale: 250
+      X: 0
+      Y: 0
+Window Geometry:
+  Width: 900
+  Height: 700
