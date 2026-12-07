@@ -11,7 +11,7 @@ Parametres (a regler apres etalonnage) :
     metres_par_unite  conversion de read_distance (degres) en metres : pi * diametre / 360
     entraxe           distance entre les centres des deux roues, en metres
     vitesse_max       vitesse du robot en m/s quand la commande vaut 100 %
-    m1_est_gauche     False si M1 est en fait la roue droite
+    puissance_min     puissance (%) a partir de laquelle les roues demarrent
 """
 
 import math
@@ -33,13 +33,13 @@ class CutebotOdom(Node):
         self.declare_parameter('metres_par_unite', 0.000436)  # degres -> metres, roues de 5 cm
         self.declare_parameter('entraxe', 0.09)
         self.declare_parameter('vitesse_max', 0.5)
-        self.declare_parameter('m1_est_gauche', True)
+        self.declare_parameter('puissance_min', 0.0)
 
         port = self.get_parameter('port').value
         self.k = self.get_parameter('metres_par_unite').value
         self.entraxe = self.get_parameter('entraxe').value
         self.vitesse_max = self.get_parameter('vitesse_max').value
-        self.m1_est_gauche = self.get_parameter('m1_est_gauche').value
+        self.puissance_min = self.get_parameter('puissance_min').value
 
         self.serie = serial.Serial(port, 115200, timeout=0)
         self.tampon = ''
@@ -80,10 +80,7 @@ class CutebotOdom(Node):
                 m2 = int(morceaux[1])
             except ValueError:
                 continue
-            if self.m1_est_gauche:
-                self.mettre_a_jour(m1, m2)
-            else:
-                self.mettre_a_jour(m2, m1)
+            self.mettre_a_jour(m1, m2)     # M1 = gauche, M2 = droite
 
     def mettre_a_jour(self, gauche, droite):
         maintenant = self.get_clock().now()
@@ -138,20 +135,24 @@ class CutebotOdom(Node):
 
     # ---------- PC -> robot ----------
 
+    def puissance(self, vitesse):
+        """Vitesse d'une roue (m/s) -> puissance du moteur (-100 a 100 %)."""
+        p = min(100.0, abs(vitesse) / self.vitesse_max * 100.0)
+        if p < 1.0:
+            return 0
+        p = self.puissance_min + p * (100.0 - self.puissance_min) / 100.0
+        return int(math.copysign(p, vitesse))
+
     def commande_recue(self, msg):
         v = msg.linear.x
         w = msg.angular.z
-        gauche = (v - w * self.entraxe / 2.0) / self.vitesse_max * 100.0
-        droite = (v + w * self.entraxe / 2.0) / self.vitesse_max * 100.0
-        gauche = int(max(-100, min(100, gauche)))
-        droite = int(max(-100, min(100, droite)))
+        gauche = self.puissance(v - w * self.entraxe / 2.0)
+        droite = self.puissance(v + w * self.entraxe / 2.0)
         self.envoyer(gauche, droite)
         self.derniere_cmd = self.get_clock().now()
         self.en_mouvement = gauche != 0 or droite != 0
 
     def envoyer(self, gauche, droite):
-        if not self.m1_est_gauche:
-            gauche, droite = droite, gauche
         self.serie.write(f'S,M,{gauche},{droite}\r'.encode('ascii'))
 
     def verifier_securite(self):
