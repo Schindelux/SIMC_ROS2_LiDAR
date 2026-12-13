@@ -1,0 +1,31 @@
+# Arret d'urgence (paquet nav2_collision_monitor, rien a programmer).
+# Il lit /cmd_vel (Nav2 ou clavier), simule le mouvement du robot pendant 1 s
+# et ne laisse passer sur /cmd_vel_safe (ecoute par odom_node) que les ordres
+# qui ne font pas toucher un point du scan.
+collision_monitor:
+  ros__parameters:
+    use_sim_time: False
+    base_frame_id: "base_link"
+    odom_frame_id: "odom"
+    cmd_vel_in_topic: "cmd_vel"
+    cmd_vel_out_topic: "cmd_vel_safe"
+    transform_tolerance: 0.5
+    source_timeout: 1.0
+    base_shift_correction: True
+    stop_pub_timeout: 1.0
+    polygons: ["Approche"]
+    Approche:
+      type: "circle"
+      radius: 0.12                  # robot (10 cm) + 2 cm : a 15 cm il restait bloque contre un mur
+      action_type: "approach"       # ralentit/arrete seulement si le mouvement mene au choc
+      time_before_collision: 1.0
+      simulation_time_step: 0.1
+      max_points: 2                 # 3 points ou plus = obstacle (ignore le bruit)
+      visualize: True
+      polygon_pub_topic: "polygone_approche"
+      enabled: True
+    observation_sources: ["scan"]
+    scan:
+      type: "scan"
+      topic: "/scan"
+      enabled: True
