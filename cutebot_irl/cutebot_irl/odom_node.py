@@ -11,7 +11,10 @@ Parametres (a regler apres etalonnage) :
     metres_par_unite  conversion de read_distance (degres) en metres : pi * diametre / 360
     entraxe           distance entre les centres des deux roues, en metres
     vitesse_max       vitesse du robot en m/s quand la commande vaut 100 %
-    puissance_min     puissance (%) a partir de laquelle les roues demarrent
+    puissance_min     puissance (%) a partir de laquelle le robot avance (mesure au sol)
+    puissance_min_rotation  idem pour tourner sur place
+    vitesse_min       en dessous (m/s), on n'avance pas : le robot ne sait pas rouler plus lentement
+    pas_a_pas         nombre de dixiemes de seconde de marche sur 5 (5 = marche continue)
 """
 
 import math
@@ -32,14 +35,21 @@ class CutebotOdom(Node):
         self.declare_parameter('port', '/dev/ttyACM0')
         self.declare_parameter('metres_par_unite', 0.000436)  # degres -> metres, roues de 5 cm
         self.declare_parameter('entraxe', 0.09)
-        self.declare_parameter('vitesse_max', 0.5)
-        self.declare_parameter('puissance_min', 0.0)
+        self.declare_parameter('vitesse_max', 1.1)              # mesure au sol
+        self.declare_parameter('puissance_min', 14.0)
+        self.declare_parameter('puissance_min_rotation', 25.0)
+        self.declare_parameter('vitesse_min', 0.03)
+        self.declare_parameter('pas_a_pas', 2)
 
         port = self.get_parameter('port').value
         self.k = self.get_parameter('metres_par_unite').value
         self.entraxe = self.get_parameter('entraxe').value
         self.vitesse_max = self.get_parameter('vitesse_max').value
         self.puissance_min = self.get_parameter('puissance_min').value
+        self.puissance_min_rotation = self.get_parameter('puissance_min_rotation').value
+        self.vitesse_min = self.get_parameter('vitesse_min').value
+        self.pas_a_pas = self.get_parameter('pas_a_pas').value
+        self.tic = 0
 
         self.serie = serial.Serial(port, 115200, timeout=0)
         self.tampon = ''
@@ -55,12 +65,15 @@ class CutebotOdom(Node):
         # Securite : arret si plus de /cmd_vel pendant 0,5 s
         self.derniere_cmd = self.get_clock().now()
         self.en_mouvement = False
+        # Dernier ordre a envoyer : 10 par seconde au plus, sinon la passerelle O se bloque
+        self.ordre = None
 
         self.pub_odom = self.create_publisher(Odometry, 'odom', 10)
         self.tf = TransformBroadcaster(self)
         self.create_subscription(Twist, 'cmd_vel', self.commande_recue, 10)
         self.create_timer(0.02, self.lire_serie)
         self.create_timer(0.1, self.verifier_securite)
+        self.create_timer(0.1, self.envoyer_ordre)
 
     # ---------- Robot -> PC ----------
 
@@ -135,29 +148,62 @@ class CutebotOdom(Node):
 
     # ---------- PC -> robot ----------
 
-    def puissance(self, vitesse):
+    def puissance(self, vitesse, p_min):
         """Vitesse d'une roue (m/s) -> puissance du moteur (-100 a 100 %)."""
         p = min(100.0, abs(vitesse) / self.vitesse_max * 100.0)
         if p < 1.0:
             return 0
-        p = self.puissance_min + p * (100.0 - self.puissance_min) / 100.0
+        p = p_min + p * (100.0 - p_min) / 100.0
         return int(math.copysign(p, vitesse))
 
     def commande_recue(self, msg):
         v = msg.linear.x
         w = msg.angular.z
-        gauche = self.puissance(v - w * self.entraxe / 2.0)
-        droite = self.puissance(v + w * self.entraxe / 2.0)
-        self.envoyer(gauche, droite)
+        # le robot roule au moins a ~0,08 m/s : une vitesse plus petite (collision_monitor
+        # qui freine pres d'un mur) le ferait foncer, donc on n'avance pas
+        if abs(v) < self.vitesse_min:
+            v = 0.0
+        v_gauche = v - w * self.entraxe / 2.0
+        v_droite = v + w * self.entraxe / 2.0
+        # rotation sur place (roues en sens opposes) : le centre ne bouge pas.
+        # Pivoter sur une roue deplacait le robot de ~9 cm de cote, vers les murs ;
+        # la rotation sur place etait trop rapide, mais le pas a pas la ralentit
+        if v_gauche * v_droite < 0:
+            p_min = self.puissance_min_rotation
+        else:
+            p_min = self.puissance_min
+        gauche = self.puissance(v_gauche, p_min)
+        droite = self.puissance(v_droite, p_min)
+        self.ordre = (gauche, droite)     # envoye par envoyer_ordre
         self.derniere_cmd = self.get_clock().now()
         self.en_mouvement = gauche != 0 or droite != 0
+
+    def mesures_perdues(self):
+        # plus de nouvelles des encodeurs depuis 0,3 s (ils se figent parfois ~1 s) :
+        # sans elles plus de TF, Nav2 et le collision_monitor ne voient plus rien
+        if self.temps_precedent is None:
+            return True
+        return (self.get_clock().now() - self.temps_precedent).nanoseconds * 1e-9 > 0.3
+
+    def envoyer_ordre(self):
+        if self.ordre is not None:
+            if self.mesures_perdues():
+                self.ordre = (0, 0)       # on attend le retour des mesures
+            # pas a pas : les moteurs ne savent pas rouler lentement, on roule par petits
+            # coups (2/10 s de marche, 3/10 s d'arret) pour que le lidar ait le temps de voir
+            self.tic = (self.tic + 1) % 5
+            if self.tic >= self.pas_a_pas:
+                self.ordre = (0, 0)
+            self.envoyer(*self.ordre)
+            self.ordre = None
 
     def envoyer(self, gauche, droite):
         self.serie.write(f'S,M,{gauche},{droite}\r'.encode('ascii'))
 
     def verifier_securite(self):
         age = (self.get_clock().now() - self.derniere_cmd).nanoseconds * 1e-9
-        if self.en_mouvement and age > 0.5:
+        if self.en_mouvement and (age > 0.5 or self.mesures_perdues()):
+            self.ordre = None
             self.envoyer(0, 0)
             self.en_mouvement = False
 
